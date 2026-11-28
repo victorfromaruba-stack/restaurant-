@@ -81,7 +81,7 @@
   .hero__cap{padding:12px 0 0}
   .hero h1{font-size:clamp(72px,min(9.2vw,108px),108px)}   /* the column is at most 463px wide: BON NOCHI. is 4.25 em */
   body[data-page="hub"] .top__in{padding:0 24px}
-  .rail .feat{width:calc((100% - 28px) / 3);max-width:420px}
+  .rail .feat{flex:1 0 calc((100% - 28px) / 3);max-width:640px}   /* a third each, but two or one stretch to fill the row; more than three scroll */
   .hero__cta{width:auto;min-width:280px;padding:0 36px}
   .quick{grid-template-columns:repeat(5,84px);gap:16px;justify-content:end}
   .hsec{padding:64px 24px 0}
