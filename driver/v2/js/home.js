@@ -56,8 +56,7 @@ function showSignIn(note) {
   clear(main);
   clear(dock);
   if (!cfg) main.appendChild(banner("Not connected yet. Add the anon key in config.js."));
-  main.appendChild(el("h1", { text: "Pidi" }));
-  main.appendChild(el("p", { class: "quiet", text: "Driver sign in" }));
+  main.appendChild(el("h1", { text: "Driver sign in" }));
   if (note) main.appendChild(el("p", { class: "err", text: note }));
   const code = el("input", { id: "code", autocomplete: "username", placeholder: "Your name" });
   const pin = el("input", { id: "pin", inputmode: "numeric", autocomplete: "current-password", placeholder: "PIN", type: "password" });
