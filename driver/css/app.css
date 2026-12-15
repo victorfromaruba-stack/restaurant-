@@ -95,6 +95,8 @@ p { margin: 0 0 10px; }
   margin: 0 auto;
 }
 .wordmark { height: 28px; width: auto; display: block; }
+/* The logo is the link back to home: its tap target is at least 44px, the picture itself stays 28px. */
+.top > a:first-child { display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
 .help-link {
   color: var(--sky);
   font-weight: 700;
