@@ -1,7 +1,7 @@
 /* Pidi 3D hero. The phone is a window; behind it is the table, and tonight's dish is a relief built from its depth map,
    standing on the table with its top in front of the glass, so it comes out of the screen as the view moves.
    (Tried before: 4 cut-out planes showed copies of the food at a tilt; a walled box read as a "3D demo". One mesh, no walls.)
-   At rest it is exactly the still photo. Moves with: phone tilt (iOS asks once: "Tap for 3D"), the mouse on a computer, or
+   At rest it is exactly the still photo. Moves with: phone tilt (iOS asks once: "Tilt to look around"), the mouse on a computer, or
    the front camera if the visitor taps "Follow my face" (runs on the phone, nothing is uploaded, never starts by itself).
    Plain WebGL, off-axis projection. Needs <dish>-3d.webp next to the hero photo (build/hero3d_prep.py writes it).
    Reduced motion, no WebGL or no -3d file: the still photo stays as it is. */
@@ -15,32 +15,24 @@
   var gl = cv.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: true, depth: true });
   if (!gl) return;
 
-  var D = 0.5, POP = 0.15, EZ = 3.2, S = 1;          // table depth behind the glass, how far the top of the food leaves the glass, eye distance, opening size
-  var G = (EZ + D) / EZ;                                 // the back is this much bigger than the glass, so at rest the dish is exactly the still photo's size
+  var D = 0.5, POP = 0.1, EZ = 3.2, S = 1;          // table depth behind the glass, how far the top of the food leaves the glass, eye distance, opening size
+  var G = (EZ + D) / EZ;                                 // the table behind the glass is this much bigger, so at rest it lines up with the photo exactly
   var GX = 90, GY = 56, grid = null;                     // relief mesh resolution; grid = depth (0 table .. 1 top of the food) per vertex
   var zOf = function (t) { return -D + t * (D + POP); };
 
   var VS = "attribute vec3 p;attribute vec2 uv;attribute vec4 m;uniform mat4 P;uniform vec3 E;varying vec2 v_uv;varying vec4 v_m;" +
     "void main(){v_uv=uv;v_m=m;gl_Position=P*vec4(p-E,1.);}";
-  var FS = "precision mediump float;uniform sampler2D ph,pl;uniform vec4 cov;uniform vec2 L;varying vec2 v_uv;varying vec4 v_m;" +
-    "vec2 cv(vec2 u){return u*cov.xy+cov.zw;}" +
-    "vec3 plate(vec2 u){return texture2D(pl,vec2(u.x,u.y*.5)).rgb;}" +
-    "float dep(vec2 u){return texture2D(pl,vec2(u.x,.5+clamp(u.y,.002,.998)*.5)).r;}" +
-    "void main(){vec2 u=cv(v_uv);float k=v_m.x;" +
-    "if(k<.5){vec3 c=plate(u);float s=0.;" +                                   // the table, with the dish's shadow
-    "for(int i=0;i<4;i++){vec2 o=L*(.6+.25*float(i));s+=smoothstep(.04,.2,dep(u-o));}" +
-    "gl_FragColor=vec4(c*(1.-.3*s/4.),1.);}" +
-    "else{float a=smoothstep(.02,.12,dep(u));" +                              // the dish: the real photo, cut from the table by depth
-    "gl_FragColor=vec4(texture2D(ph,u).rgb*a,a);}}";
+  var FS = "precision mediump float;uniform sampler2D ph;uniform vec4 cov;varying vec2 v_uv;" +   // one mesh, the real photo on it, nothing cut out
+    "void main(){gl_FragColor=texture2D(ph,v_uv*cov.xy+cov.zw);}";
 
   function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
   var prog = gl.createProgram();
   gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
   gl.useProgram(prog);
-  var U = {}; ["P", "E", "ph", "pl", "cov", "L"].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+  var U = {}; ["P", "E", "ph", "cov"].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
 
-  var A = 1.6, verts = 0, boxVerts = 0, buf = gl.createBuffer();
+  var A = 1.6, verts = 0, buf = gl.createBuffer();
   function cover() { var sx = Math.min(1, A / imgAspect), sy = Math.min(1, imgAspect / A); return [sx, sy, (1 - sx) / 2, (1 - sy) / 2]; }
   function quad(out, a, b, c, d, ua, ub, uc, ud, m) {     // corners in order TL TR BR BL; m = [kind, value, grid, -] per corner
     [[a, ua, m[0]], [b, ub, m[1]], [c, uc, m[2]], [a, ua, m[0]], [c, uc, m[2]], [d, ud, m[3]]].forEach(function (v) {
@@ -48,13 +40,12 @@
     });
   }
   function build() {
-    var o = [], x = A * S, y = S, z = -D, bx = x * G, by = y * G;   // the table behind the glass, sized to fill the window exactly at rest
-    quad(o, [-bx, by, z], [bx, by, z], [bx, -by, z], [-bx, -by, z], [0, 0], [1, 0], [1, 1], [0, 1], [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]);
-    boxVerts = o.length / 9;
+    var o = [], x = A * S, y = S, z = -D;
     if (grid) {                                          // the relief: every vertex sized so it lines up with the photo seen straight on
       var cov = cover(), P = function (i, j) {
         var u = i / (GX - 1), v = j / (GY - 1), g = Math.round((cov[2] + u * cov[0]) * (GX - 1)) + Math.round((cov[3] + v * cov[1]) * (GY - 1)) * GX;
-        var h = grid[g] * grid[g] * Math.min(1, Math.min(u, 1 - u, v, 1 - v) / 0.1);   // squared: the board stays low, the food rises; flat at the frame, so no edge tears
+        var t = Math.max(0, Math.min(1, (grid[g] - 0.1) / 0.2)), h = t * t * (3 - 2 * t) * Math.min(1, Math.min(u, 1 - u, v, 1 - v) / 0.1);
+        // the dish rises as one piece (a plateau with a soft edge), not a relief: a relief bends the photo like jelly at a tilt; flat at the frame
         var zz = zOf(h), k = (EZ - zz) / EZ;
         return [[(u * 2 - 1) * x * k, (1 - v * 2) * y * k, zz], [u, v], [2, 0, 0]];
       };
@@ -76,11 +67,11 @@
       .forEach(function (p) { gl.texParameteri(gl.TEXTURE_2D, p[0], p[1]); });
     return t;
   }
-  var tPh = tex(0), tPl = tex(1), imgAspect = 1.75, ready = false, loading = "";
-  gl.uniform1i(U.ph, 0); gl.uniform1i(U.pl, 1);
-  gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+  var tPh = tex(0), imgAspect = 1.75, ready = false, loading = "";
+  gl.uniform1i(U.ph, 0);
+  gl.enable(gl.DEPTH_TEST);                               // the raised dish hides what is behind its far edge
 
-  function still() { ready = false; fig.classList.remove("is-3d"); }
+  function still() { ready = false; fig.classList.remove("is-3d", "h3d-on"); }
   function load() {                                       // (re)load when tonight's lead dish changes the photo
     var src = img.currentSrc || img.src, plSrc = src.replace(/\.(webp|jpe?g|png)(\?.*)?$/, "-3d.webp");
     if (!img.complete || !img.naturalWidth || plSrc === src || plSrc === loading) return;
@@ -89,7 +80,6 @@
     p.onload = function () {
       if (loading !== plSrc) return;
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tPh); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tPl); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, p);
       imgAspect = img.naturalWidth / img.naturalHeight;
       var c2 = document.createElement("canvas"); c2.width = GX; c2.height = GY;      // depth at mesh resolution (the browser averages it down)
       var x2 = c2.getContext("2d"); x2.drawImage(p, 0, p.naturalHeight / 2, p.naturalWidth, p.naturalHeight / 2, 0, 0, GX, GY);
@@ -107,7 +97,7 @@
         }
         grid = sm;
       }
-      ready = true; verts = 0; resize(); wake();
+      ready = true; verts = 0; resize(); fig.classList.add("h3d-on"); wake();
     };
     p.onerror = function () { if (loading === plSrc) still(); };   // no layers for this dish: keep the photo
     p.src = plSrc;
@@ -131,24 +121,21 @@
     if (!ready || !visible) return;
     var dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
     var idle = now - lastInput > 2500 && src !== "face";
-    if (idle) {                                         // nobody moving: one slow sway in the first seconds shows it is 3D, then still
-      var s = now / 1000; tx = now < 7000 ? Math.sin(s * 0.9) * 0.35 : 0; ty = now < 7000 ? Math.sin(s * 0.6 + 1) * 0.18 : 0; tz = EZ;
-    }
+    if (idle) { tx = 0; ty = 0; tz = EZ; }              // nobody moving: back to centre (no sway to show it off)
     var k = 1 - Math.exp(-dt * (src === "face" ? 8 : 6));
     ex += (tx - ex) * k; ey += (ty - ey) * k; ez += (tz - ez) * k;
-    var X = ex * A * 0.55, Y = ey * 0.5, n = 0.05, f = 20, q = D / ez;   // capped: past this the slopes stretch the photo
+    var X = ex * A * 0.4, Y = ey * 0.35, n = 0.05, f = 20, q = D / ez;   // capped: past this the slopes stretch the photo
     // no walls: as the eye moves the view zooms in just enough that the table's edge never shows (1 at rest, ~1.08 at full tilt)
     var zm = Math.max(1, A * (1 + q) / (A * G - Math.abs(X) * q), (1 + q) / (G - Math.abs(Y) * q)), wa = A / zm, wb = 1 / zm;
     var l = n * (-wa - X) / ez, r = n * (wa - X) / ez, b = n * (-wb - Y) / ez, t = n * (wb - Y) / ez;
     gl.uniformMatrix4fv(U.P, false, [2 * n / (r - l), 0, 0, 0, 0, 2 * n / (t - b), 0, 0, (r + l) / (r - l), (t + b) / (t - b), -(f + n) / (f - n), -1, 0, 0, -2 * f * n / (f - n), 0]);
     gl.uniform3f(U.E, X, Y, ez);
-    gl.uniform2f(U.L, 0.012 + X * 0.004, -0.02 + Y * 0.004);        // the shadow falls away from the light above the glass
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.disable(gl.DEPTH_TEST); gl.drawArrays(gl.TRIANGLES, 0, boxVerts);
-    gl.enable(gl.DEPTH_TEST); gl.drawArrays(gl.TRIANGLES, boxVerts, verts - boxVerts);   // the relief hides its own far side
-    if (!fig.classList.contains("is-3d")) fig.classList.add("is-3d");
+    gl.drawArrays(gl.TRIANGLES, 0, verts);
+    // at rest the real <img> shows (crossfade), so the resting picture is the photo itself, not a render of it
+    fig.classList.toggle("is-3d", src === "face" || Math.abs(ex) + Math.abs(ey) + Math.abs(tx) + Math.abs(ty) > 0.04);
     if (fpsEl) { fpsN++; if (now - fpsT > 1000) { fpsEl.textContent = Math.round(fpsN * 1000 / (now - fpsT)) + " fps"; fpsN = 0; fpsT = now; } }
-    if (!idle || now < 7000 || Math.abs(tx - ex) + Math.abs(ty - ey) > 1e-3) wake();   // settled and untouched: stop drawing
+    if (!idle || Math.abs(tx - ex) + Math.abs(ty - ey) > 1e-3) wake();   // settled and untouched: stop drawing
   }
   function wake() { if (!raf && ready && visible) raf = requestAnimationFrame(frame); }
 
@@ -181,7 +168,7 @@
   addEventListener("deviceorientation", function (e) { if (e.gamma != null) { tilted = true; if (tiltBtn) { tiltBtn.remove(); tiltBtn = null; } } onTilt(e); });
   setTimeout(function () {                                // iPhone sends nothing until asked, and asking needs a tap
     if (tilted || !window.DeviceOrientationEvent || typeof DeviceOrientationEvent.requestPermission !== "function" || !("ontouchstart" in window)) return;
-    tiltBtn = btn("Tap for 3D", function () {
+    tiltBtn = btn("Tilt to look around", function () {
       DeviceOrientationEvent.requestPermission().then(function (s) {
         if (s !== "granted") tiltBtn.textContent = "Tilt is off in Settings";
       }).catch(function () { tiltBtn.textContent = "Tilt not available"; });
@@ -191,7 +178,7 @@
 
   // ---- front camera, only when tapped. MediaPipe face detector on this device; the picture never leaves it.
   var camBtn = null, cam = null;
-  var CAM_TEXT = "Follow my face", CAM_NOTE = "Uses the front camera. The picture stays on this phone and is never uploaded.";
+  var CAM_TEXT = "Follow my face", CAM_NOTE = "Camera picture stays on this phone.";
   function camIdle(text) { camBtn.textContent = text || CAM_TEXT; camBtn.setAttribute("aria-pressed", cam && cam.det ? "true" : "false"); }
   if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
     camBtn = btn("", function () { cam ? camStop() : camStart(); }); camBtn.title = CAM_NOTE;
@@ -202,7 +189,7 @@
     if (!cam) return;
     cam.stream.getTracks().forEach(function (t) { t.stop(); });
     if (cam.det) cam.det.close();
-    cam = null; src = "idle"; tz = EZ; camIdle(); camBtn.classList.remove("is-on");
+    cam = null; src = "idle"; tz = EZ; camIdle();
   }
   function camStart() {
     camIdle("Starting camera…"); camBtn.disabled = true;
@@ -218,7 +205,7 @@
       });
     }).then(function (det) {
       if (cam !== c) { det.close(); return; }
-      c.det = det; camBtn.disabled = false; camIdle(); camBtn.classList.add("is-on");
+      c.det = det; camBtn.disabled = false; camIdle();
       var w0 = 0, lt = -1;
       (function track() {
         if (cam !== c) return;

@@ -26,9 +26,9 @@ async def main():
         pg.on("pageerror", lambda e: errs.append(str(e)))
         await pg.goto(BASE + "index.html", wait_until="load")
         try:
-            await pg.wait_for_selector(".hero__fig.is-3d", timeout=8000)
+            await pg.wait_for_selector(".hero__fig.h3d-on", timeout=8000)
         except Exception:
-            fails.append("the 3D hero never drew (no .is-3d on the hero)")
+            fails.append("the 3D hero never got ready (no .h3d-on on the hero)")
         await pg.evaluate(TILT, [0, 60]); await pg.wait_for_timeout(300)
         hero = pg.locator(".hero__link")
         a = await hero.screenshot()
@@ -71,7 +71,7 @@ async def main():
         b = await p.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"])
         pg = await (await b.new_context(**PHONE, permissions=["camera"])).new_page(); hosts = set()
         pg.on("request", lambda r: hosts.add(r.url.split("/")[2]))
-        await pg.goto(BASE + "index.html", wait_until="load"); await pg.wait_for_selector(".hero__fig.is-3d", timeout=20000)
+        await pg.goto(BASE + "index.html", wait_until="load"); await pg.wait_for_selector(".hero__fig.h3d-on", timeout=20000)
         cam = pg.get_by_role("button", name="Follow my face"); await cam.click()
         for _ in range(40):
             if await cam.get_attribute("aria-pressed") == "true": break
