@@ -1,6 +1,6 @@
 """Window-box hero check: python3 qa/check_hero3d.py from the repo folder (serves the repo itself, like check_site.py).
 Fails if, on a 390 px phone, the 3D hero does not draw, does not move with a phone tilt, breaks the link under it,
-or if reduced motion gets anything but the still photo.
+or if reduced motion gets anything but the still photo, or if "Follow my face" cannot load its face model from this site.
 SHOTS=<folder> also saves phone screenshots at three tilts and a ~10 s recording (tilt sweep) there, plus fps/LCP numbers."""
 import asyncio, json, os, sys
 from playwright.async_api import async_playwright
@@ -66,6 +66,18 @@ async def main():
                     await pp.goto(BASE + "index.html", wait_until="load"); await pp.wait_for_timeout(1500)
                     v.append(await pp.evaluate(LCP)); await cx.close()
                 print(json.dumps({f"lcp_ms_{label}_3d_x3": sorted(v)}))
+        await b.close()
+        # "Follow my face" with a fake camera: the face model loads from this site only (the CSP allows nothing else) and the button says it is on
+        b = await p.chromium.launch(args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"])
+        pg = await (await b.new_context(**PHONE, permissions=["camera"])).new_page(); hosts = set()
+        pg.on("request", lambda r: hosts.add(r.url.split("/")[2]))
+        await pg.goto(BASE + "index.html", wait_until="load"); await pg.wait_for_selector(".hero__fig.is-3d", timeout=20000)
+        cam = pg.get_by_role("button", name="Follow my face"); await cam.click()
+        for _ in range(40):
+            if await cam.get_attribute("aria-pressed") == "true": break
+            await pg.wait_for_timeout(500)
+        else: fails.append("Follow my face never turned on (face model did not load)")
+        if len(hosts) > 1: fails.append(f"the page reached other hosts: {sorted(hosts)}")
         await b.close()
 
 asyncio.run(main())

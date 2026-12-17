@@ -1,13 +1,13 @@
-/* Pidi "window box" hero. The phone is a window into a box; tonight's dish is a relief built from its depth map, standing
-   on the floor of the box with its top in front of the glass, so it comes out of the screen as the view moves.
-   (First tried as 4 cut-out planes: at a real tilt each plane showed its own copy of the food, so it is one mesh now.)
-   Moves with: phone tilt (iOS asks once: "Tap for 3D"), the mouse on a computer, or the front camera if the visitor taps
-   "Follow my face" (runs on the phone, nothing is uploaded, never starts by itself).
-   Plain WebGL with an off-axis projection, ~10 quads, one draw call. Needs <dish>-3d.webp next to the hero photo
-   (build/hero3d_prep.py writes it). Reduced motion, no WebGL or no -3d file: the still photo stays as it is. */
+/* Pidi 3D hero. The phone is a window; behind it is the table, and tonight's dish is a relief built from its depth map,
+   standing on the table with its top in front of the glass, so it comes out of the screen as the view moves.
+   (Tried before: 4 cut-out planes showed copies of the food at a tilt; a walled box read as a "3D demo". One mesh, no walls.)
+   At rest it is exactly the still photo. Moves with: phone tilt (iOS asks once: "Tap for 3D"), the mouse on a computer, or
+   the front camera if the visitor taps "Follow my face" (runs on the phone, nothing is uploaded, never starts by itself).
+   Plain WebGL, off-axis projection. Needs <dish>-3d.webp next to the hero photo (build/hero3d_prep.py writes it).
+   Reduced motion, no WebGL or no -3d file: the still photo stays as it is. */
 (function () {
   "use strict";
-  var fig = document.querySelector("[data-oa-heropic]");
+  var fig = document.querySelector("[data-oa-heropic]"), SELF = document.currentScript && document.currentScript.src;
   if (!fig || !window.matchMedia || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   var link = fig.querySelector(".hero__link"), img = link && link.querySelector("img");
   if (!img) return;
@@ -15,23 +15,22 @@
   var gl = cv.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: true, depth: true });
   if (!gl) return;
 
-  var D = 0.75, POP = 0.15, EZ = 3.2, S = 1;         // box depth, how far the top of the food leaves the glass, eye distance, opening size
+  var D = 0.5, POP = 0.15, EZ = 3.2, S = 1;          // table depth behind the glass, how far the top of the food leaves the glass, eye distance, opening size
+  var G = (EZ + D) / EZ;                                 // the back is this much bigger than the glass, so at rest the dish is exactly the still photo's size
   var GX = 90, GY = 56, grid = null;                     // relief mesh resolution; grid = depth (0 table .. 1 top of the food) per vertex
   var zOf = function (t) { return -D + t * (D + POP); };
 
   var VS = "attribute vec3 p;attribute vec2 uv;attribute vec4 m;uniform mat4 P;uniform vec3 E;varying vec2 v_uv;varying vec4 v_m;" +
     "void main(){v_uv=uv;v_m=m;gl_Position=P*vec4(p-E,1.);}";
-  var FS = "precision mediump float;uniform sampler2D ph,pl;uniform vec4 cov;uniform vec2 L;uniform vec3 W;varying vec2 v_uv;varying vec4 v_m;" +
+  var FS = "precision mediump float;uniform sampler2D ph,pl;uniform vec4 cov;uniform vec2 L;varying vec2 v_uv;varying vec4 v_m;" +
     "vec2 cv(vec2 u){return u*cov.xy+cov.zw;}" +
     "vec3 plate(vec2 u){return texture2D(pl,vec2(u.x,u.y*.5)).rgb;}" +
     "float dep(vec2 u){return texture2D(pl,vec2(u.x,.5+clamp(u.y,.002,.998)*.5)).r;}" +
     "void main(){vec2 u=cv(v_uv);float k=v_m.x;" +
-    "if(k<.5){vec3 c=plate(u);float s=0.;" +                                   // back wall: the table, with the dish's shadow
+    "if(k<.5){vec3 c=plate(u);float s=0.;" +                                   // the table, with the dish's shadow
     "for(int i=0;i<4;i++){vec2 o=L*(.6+.25*float(i));s+=smoothstep(.04,.2,dep(u-o));}" +
     "gl_FragColor=vec4(c*(1.-.3*s/4.),1.);}" +
-    "else if(k<1.5){vec3 c=W*mix(vec3(.5,.42,.34),vec3(1.),v_m.y);" +       // side walls: the page's card colour, warmer and darker deep in
-    "gl_FragColor=vec4(c,1.);}" +
-    "else{float a=smoothstep(.03,.08,dep(u));" +                              // the dish: the real photo, cut from the table by depth
+    "else{float a=smoothstep(.02,.12,dep(u));" +                              // the dish: the real photo, cut from the table by depth
     "gl_FragColor=vec4(texture2D(ph,u).rgb*a,a);}}";
 
   function sh(type, src) { var s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }
@@ -39,7 +38,7 @@
   gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
   gl.useProgram(prog);
-  var U = {}; ["P", "E", "ph", "pl", "cov", "L", "W"].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+  var U = {}; ["P", "E", "ph", "pl", "cov", "L"].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
 
   var A = 1.6, verts = 0, boxVerts = 0, buf = gl.createBuffer();
   function cover() { var sx = Math.min(1, A / imgAspect), sy = Math.min(1, imgAspect / A); return [sx, sy, (1 - sx) / 2, (1 - sy) / 2]; }
@@ -49,18 +48,14 @@
     });
   }
   function build() {
-    var o = [], x = A * S, y = S, z = -D, e = 0.015;
-    quad(o, [-x, y, z], [x, y, z], [x, -y, z], [-x, -y, z], [0, 0], [1, 0], [1, 1], [0, 1], [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]);
-    // walls: kind 1, value = 0 deep in the box .. 1 at the glass, grid = position along the edge
-    quad(o, [-x, y, 0], [x, y, 0], [x, y, z], [-x, y, z], [0, e], [1, e], [1, e], [0, e], [[1, 1, 0], [1, 1, 1], [1, 0, 1], [1, 0, 0]]);
-    quad(o, [-x, -y, z], [x, -y, z], [x, -y, 0], [-x, -y, 0], [0, 1 - e], [1, 1 - e], [1, 1 - e], [0, 1 - e], [[1, 0, 0], [1, 0, 1], [1, 1, 1], [1, 1, 0]]);
-    quad(o, [-x, y, 0], [-x, y, z], [-x, -y, z], [-x, -y, 0], [e, 0], [e, 0], [e, 1], [e, 1], [[1, 1, 0], [1, 0, 0], [1, 0, 1], [1, 1, 1]]);
-    quad(o, [x, y, z], [x, y, 0], [x, -y, 0], [x, -y, z], [1 - e, 0], [1 - e, 0], [1 - e, 1], [1 - e, 1], [[1, 0, 0], [1, 1, 0], [1, 1, 1], [1, 0, 1]]);
+    var o = [], x = A * S, y = S, z = -D, bx = x * G, by = y * G;   // the table behind the glass, sized to fill the window exactly at rest
+    quad(o, [-bx, by, z], [bx, by, z], [bx, -by, z], [-bx, -by, z], [0, 0], [1, 0], [1, 1], [0, 1], [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]]);
     boxVerts = o.length / 9;
     if (grid) {                                          // the relief: every vertex sized so it lines up with the photo seen straight on
       var cov = cover(), P = function (i, j) {
         var u = i / (GX - 1), v = j / (GY - 1), g = Math.round((cov[2] + u * cov[0]) * (GX - 1)) + Math.round((cov[3] + v * cov[1]) * (GY - 1)) * GX;
-        var zz = zOf(grid[g]), k = (EZ - zz) / (EZ - z);
+        var h = grid[g] * grid[g] * Math.min(1, Math.min(u, 1 - u, v, 1 - v) / 0.1);   // squared: the board stays low, the food rises; flat at the frame, so no edge tears
+        var zz = zOf(h), k = (EZ - zz) / EZ;
         return [[(u * 2 - 1) * x * k, (1 - v * 2) * y * k, zz], [u, v], [2, 0, 0]];
       };
       for (var j = 0; j < GY - 1; j++) for (var i = 0; i < GX - 1; i++) {
@@ -125,8 +120,6 @@
     var na = r.width / r.height;
     if (Math.abs(na - A) > 1e-3 || !verts) { A = na; build(); }
     var c = cover(); gl.uniform4f(U.cov, c[0], c[1], c[2], c[3]);
-    var w = (getComputedStyle(link).backgroundColor.match(/[\d.]+/g) || [40, 36, 32]).map(Number);   // light or dark scheme
-    gl.uniform3f(U.W, w[0] / 255, w[1] / 255, w[2] / 255);      // object-fit: cover, same crop as the still photo
   }
 
   // ---- where the eye is: target in -1..1, eased toward it
@@ -143,8 +136,10 @@
     }
     var k = 1 - Math.exp(-dt * (src === "face" ? 8 : 6));
     ex += (tx - ex) * k; ey += (ty - ey) * k; ez += (tz - ez) * k;
-    var X = ex * A * 0.75, Y = ey * 0.7, n = 0.05, f = 20;
-    var l = n * (-A - X) / ez, r = n * (A - X) / ez, b = n * (-1 - Y) / ez, t = n * (1 - Y) / ez;
+    var X = ex * A * 0.55, Y = ey * 0.5, n = 0.05, f = 20, q = D / ez;   // capped: past this the slopes stretch the photo
+    // no walls: as the eye moves the view zooms in just enough that the table's edge never shows (1 at rest, ~1.08 at full tilt)
+    var zm = Math.max(1, A * (1 + q) / (A * G - Math.abs(X) * q), (1 + q) / (G - Math.abs(Y) * q)), wa = A / zm, wb = 1 / zm;
+    var l = n * (-wa - X) / ez, r = n * (wa - X) / ez, b = n * (-wb - Y) / ez, t = n * (wb - Y) / ez;
     gl.uniformMatrix4fv(U.P, false, [2 * n / (r - l), 0, 0, 0, 0, 2 * n / (t - b), 0, 0, (r + l) / (r - l), (t + b) / (t - b), -(f + n) / (f - n), -1, 0, 0, -2 * f * n / (f - n), 0]);
     gl.uniform3f(U.E, X, Y, ez);
     gl.uniform2f(U.L, 0.012 + X * 0.004, -0.02 + Y * 0.004);        // the shadow falls away from the light above the glass
@@ -159,7 +154,7 @@
 
   // ---- inputs
   fig.addEventListener("pointermove", function (e) {
-    if (e.pointerType === "touch") return;               // on a phone the finger scrolls; tilt drives the box
+    if (e.pointerType === "touch") return;               // on a phone the finger scrolls; tilt drives the view
     var r = link.getBoundingClientRect();
     aim(((e.clientX - r.left) / r.width - 0.5) * 2, -((e.clientY - r.top) / r.height - 0.5) * 2, "mouse");
   });
@@ -196,11 +191,13 @@
 
   // ---- front camera, only when tapped. MediaPipe face detector on this device; the picture never leaves it.
   var camBtn = null, cam = null;
-  var FACE = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">' +
-    '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="11" r="3.2"/><path d="M7.5 17.5c1-1.8 2.6-2.7 4.5-2.7s3.5.9 4.5 2.7"/></svg>';
-  var CAM_LABEL = "Follow my face with the front camera. The picture stays on this phone and is never uploaded.";
-  function camIdle(text) { camBtn.innerHTML = text ? text : FACE; camBtn.classList.toggle("h3d__b--icon", !text); camBtn.setAttribute("aria-label", text || CAM_LABEL); camBtn.title = CAM_LABEL; }
-  if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) { camBtn = btn("", function () { cam ? camStop() : camStart(); }); camIdle(); }
+  var CAM_TEXT = "Follow my face", CAM_NOTE = "Uses the front camera. The picture stays on this phone and is never uploaded.";
+  function camIdle(text) { camBtn.textContent = text || CAM_TEXT; camBtn.setAttribute("aria-pressed", cam && cam.det ? "true" : "false"); }
+  if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+    camBtn = btn("", function () { cam ? camStop() : camStart(); }); camBtn.title = CAM_NOTE;
+    var note = document.createElement("span"); note.id = "h3d-cam-note"; note.className = "h3d__note"; note.textContent = CAM_NOTE;
+    ctl.appendChild(note); camBtn.setAttribute("aria-describedby", note.id); camIdle();
+  }
   function camStop() {
     if (!cam) return;
     cam.stream.getTracks().forEach(function (t) { t.stop(); });
@@ -209,19 +206,19 @@
   }
   function camStart() {
     camIdle("Starting camera…"); camBtn.disabled = true;
-    var V = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14";
+    var V = new URL("mediapipe", SELF || location.href).href;   // self-hosted (@mediapipe/tasks-vision 0.10.14, Apache-2.0): nothing leaves for a CDN; SIMD build only, phones without it get "Camera not available"
     var c = { stream: null, det: null, video: document.createElement("video") }; cam = c;
     c.video.muted = true; c.video.playsInline = true;
     navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: 320, height: 240 }, audio: false }).then(function (s) {
       c.stream = s; c.video.srcObject = s; return c.video.play();
     }).then(function () { return import(V + "/vision_bundle.mjs"); }).then(function (mp) {
-      return mp.FilesetResolver.forVisionTasks(V + "/wasm").then(function (fs) {
+      return mp.FilesetResolver.forVisionTasks(V).then(function (fs) {
         return mp.FaceDetector.createFromOptions(fs, { runningMode: "VIDEO", baseOptions: { delegate: "GPU",
-          modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite" } });
+          modelAssetPath: V + "/blaze_face_short_range.tflite" } });
       });
     }).then(function (det) {
       if (cam !== c) { det.close(); return; }
-      c.det = det; camBtn.disabled = false; camIdle("Stop camera"); camBtn.classList.add("is-on");
+      c.det = det; camBtn.disabled = false; camIdle(); camBtn.classList.add("is-on");
       var w0 = 0, lt = -1;
       (function track() {
         if (cam !== c) return;
