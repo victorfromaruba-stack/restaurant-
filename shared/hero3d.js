@@ -178,7 +178,7 @@
 
   // ---- front camera, only when tapped. MediaPipe face detector on this device; the picture never leaves it.
   var camBtn = null, cam = null;
-  var CAM_TEXT = "Follow my face", CAM_NOTE = "Camera picture stays on this phone.";
+  var CAM_TEXT = "Follow my face", CAM_NOTE = "The camera picture stays on your device.";
   function camIdle(text) { camBtn.textContent = text || CAM_TEXT; camBtn.setAttribute("aria-pressed", cam && cam.det ? "true" : "false"); }
   if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
     camBtn = btn("", function () { cam ? camStop() : camStart(); }); camBtn.title = CAM_NOTE;
