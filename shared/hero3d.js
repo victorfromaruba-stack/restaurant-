@@ -29,7 +29,7 @@
     "if(k<.5){vec3 c=plate(u);float s=0.;" +                                   // back wall: the table, with the dish's shadow
     "for(int i=0;i<4;i++){vec2 o=L*(.6+.25*float(i));s+=smoothstep(.04,.2,dep(u-o));}" +
     "gl_FragColor=vec4(c*(1.-.3*s/4.),1.);}" +
-    "else if(k<1.5){vec3 c=mix(plate(u),W,.55)*mix(.45,1.,v_m.y*v_m.y);" +    // side walls: the page's own card colour, darker deep in
+    "else if(k<1.5){vec3 c=W*mix(vec3(.5,.42,.34),vec3(1.),v_m.y);" +       // side walls: the page's card colour, warmer and darker deep in
     "gl_FragColor=vec4(c,1.);}" +
     "else{float a=smoothstep(.03,.08,dep(u));" +                              // the dish: the real photo, cut from the table by depth
     "gl_FragColor=vec4(texture2D(ph,u).rgb*a,a);}}";
