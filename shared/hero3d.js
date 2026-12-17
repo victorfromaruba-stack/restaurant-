@@ -14,25 +14,22 @@
   var cv = document.createElement("canvas");
   var gl = cv.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: true, depth: true });
   if (!gl) return;
-  var deriv = gl.getExtension("OES_standard_derivatives");
 
-  var D = 0.75, POP = 0.3, EZ = 3.2, S = 0.95;         // box depth, how far the top of the food leaves the glass, eye distance, opening size
+  var D = 0.75, POP = 0.15, EZ = 3.2, S = 1;         // box depth, how far the top of the food leaves the glass, eye distance, opening size
   var GX = 90, GY = 56, grid = null;                     // relief mesh resolution; grid = depth (0 table .. 1 top of the food) per vertex
   var zOf = function (t) { return -D + t * (D + POP); };
 
   var VS = "attribute vec3 p;attribute vec2 uv;attribute vec4 m;uniform mat4 P;uniform vec3 E;varying vec2 v_uv;varying vec4 v_m;" +
     "void main(){v_uv=uv;v_m=m;gl_Position=P*vec4(p-E,1.);}";
-  var FS = (deriv ? "#extension GL_OES_standard_derivatives : enable\n" : "") +
-    "precision mediump float;uniform sampler2D ph,pl;uniform vec4 cov;uniform vec2 L;varying vec2 v_uv;varying vec4 v_m;" +
+  var FS = "precision mediump float;uniform sampler2D ph,pl;uniform vec4 cov;uniform vec2 L;uniform vec3 W;varying vec2 v_uv;varying vec4 v_m;" +
     "vec2 cv(vec2 u){return u*cov.xy+cov.zw;}" +
     "vec3 plate(vec2 u){return texture2D(pl,vec2(u.x,u.y*.5)).rgb;}" +
     "float dep(vec2 u){return texture2D(pl,vec2(u.x,.5+clamp(u.y,.002,.998)*.5)).r;}" +
     "void main(){vec2 u=cv(v_uv);float k=v_m.x;" +
     "if(k<.5){vec3 c=plate(u);float s=0.;" +                                   // back wall: the table, with the dish's shadow
     "for(int i=0;i<4;i++){vec2 o=L*(.6+.25*float(i));s+=smoothstep(.04,.2,dep(u-o));}" +
-    "gl_FragColor=vec4(c*(1.-.5*s/4.),1.);}" +
-    "else if(k<1.5){vec3 c=plate(u)*mix(.32,.78,v_m.y);" +                    // side walls: the table edge carried up, darker deep in
-    (deriv ? "vec2 g=vec2(v_m.z*10.,v_m.y*4.);vec2 f=abs(fract(g)-.5)/fwidth(g);c+=vec3(.06,.05,.04)*(1.-min(min(f.x,f.y),1.));" : "") +
+    "gl_FragColor=vec4(c*(1.-.3*s/4.),1.);}" +
+    "else if(k<1.5){vec3 c=mix(plate(u),W,.55)*mix(.45,1.,v_m.y*v_m.y);" +    // side walls: the page's own card colour, darker deep in
     "gl_FragColor=vec4(c,1.);}" +
     "else{float a=smoothstep(.03,.08,dep(u));" +                              // the dish: the real photo, cut from the table by depth
     "gl_FragColor=vec4(texture2D(ph,u).rgb*a,a);}}";
@@ -42,7 +39,7 @@
   gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
   if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return;
   gl.useProgram(prog);
-  var U = {}; ["P", "E", "ph", "pl", "cov", "L"].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
+  var U = {}; ["P", "E", "ph", "pl", "cov", "L", "W"].forEach(function (n) { U[n] = gl.getUniformLocation(prog, n); });
 
   var A = 1.6, verts = 0, boxVerts = 0, buf = gl.createBuffer();
   function cover() { var sx = Math.min(1, A / imgAspect), sy = Math.min(1, imgAspect / A); return [sx, sy, (1 - sx) / 2, (1 - sy) / 2]; }
@@ -103,7 +100,7 @@
       var x2 = c2.getContext("2d"); x2.drawImage(p, 0, p.naturalHeight / 2, p.naturalWidth, p.naturalHeight / 2, 0, 0, GX, GY);
       var px = x2.getImageData(0, 0, GX, GY).data; grid = new Float32Array(GX * GY);
       for (var q = 0; q < grid.length; q++) grid[q] = px[q * 4] / 255;
-      for (var pass = 0; pass < 2; pass++) {              // soften cliffs to slopes: a cliff stretches the photo into streaks at a tilt
+      for (var pass = 0; pass < 4; pass++) {              // soften cliffs to slopes: a cliff stretches the photo into streaks at a tilt
         var sm = new Float32Array(grid.length);
         for (q = 0; q < grid.length; q++) {
           var qx = q % GX, qy = (q / GX) | 0, sum = 0, n = 0;
@@ -127,7 +124,9 @@
     cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); gl.viewport(0, 0, cv.width, cv.height);
     var na = r.width / r.height;
     if (Math.abs(na - A) > 1e-3 || !verts) { A = na; build(); }
-    var c = cover(); gl.uniform4f(U.cov, c[0], c[1], c[2], c[3]);      // object-fit: cover, same crop as the still photo
+    var c = cover(); gl.uniform4f(U.cov, c[0], c[1], c[2], c[3]);
+    var w = (getComputedStyle(link).backgroundColor.match(/[\d.]+/g) || [40, 36, 32]).map(Number);   // light or dark scheme
+    gl.uniform3f(U.W, w[0] / 255, w[1] / 255, w[2] / 255);      // object-fit: cover, same crop as the still photo
   }
 
   // ---- where the eye is: target in -1..1, eased toward it
@@ -138,12 +137,13 @@
     raf = 0;
     if (!ready || !visible) return;
     var dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
-    if (now - lastInput > 2500 && src !== "face") {     // nobody moving: a slow drift so it never reads as a flat photo
-      var s = now / 1000; tx = Math.sin(s * 0.45) * 0.38; ty = Math.sin(s * 0.31 + 1) * 0.22; tz = EZ;
+    var idle = now - lastInput > 2500 && src !== "face";
+    if (idle) {                                         // nobody moving: one slow sway in the first seconds shows it is 3D, then still
+      var s = now / 1000; tx = now < 7000 ? Math.sin(s * 0.9) * 0.35 : 0; ty = now < 7000 ? Math.sin(s * 0.6 + 1) * 0.18 : 0; tz = EZ;
     }
     var k = 1 - Math.exp(-dt * (src === "face" ? 8 : 6));
     ex += (tx - ex) * k; ey += (ty - ey) * k; ez += (tz - ez) * k;
-    var X = ex * A * 0.9, Y = ey * 0.85, n = 0.05, f = 20;
+    var X = ex * A * 0.75, Y = ey * 0.7, n = 0.05, f = 20;
     var l = n * (-A - X) / ez, r = n * (A - X) / ez, b = n * (-1 - Y) / ez, t = n * (1 - Y) / ez;
     gl.uniformMatrix4fv(U.P, false, [2 * n / (r - l), 0, 0, 0, 0, 2 * n / (t - b), 0, 0, (r + l) / (r - l), (t + b) / (t - b), -(f + n) / (f - n), -1, 0, 0, -2 * f * n / (f - n), 0]);
     gl.uniform3f(U.E, X, Y, ez);
@@ -153,7 +153,7 @@
     gl.enable(gl.DEPTH_TEST); gl.drawArrays(gl.TRIANGLES, boxVerts, verts - boxVerts);   // the relief hides its own far side
     if (!fig.classList.contains("is-3d")) fig.classList.add("is-3d");
     if (fpsEl) { fpsN++; if (now - fpsT > 1000) { fpsEl.textContent = Math.round(fpsN * 1000 / (now - fpsT)) + " fps"; fpsN = 0; fpsT = now; } }
-    wake();
+    if (!idle || now < 7000 || Math.abs(tx - ex) + Math.abs(ty - ey) > 1e-3) wake();   // settled and untouched: stop drawing
   }
   function wake() { if (!raf && ready && visible) raf = requestAnimationFrame(frame); }
 
@@ -198,7 +198,7 @@
   var camBtn = null, cam = null;
   var FACE = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">' +
     '<path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="11" r="3.2"/><path d="M7.5 17.5c1-1.8 2.6-2.7 4.5-2.7s3.5.9 4.5 2.7"/></svg>';
-  var CAM_LABEL = "Follow my face with the front camera. It stays on this phone; nothing is sent.";
+  var CAM_LABEL = "Follow my face with the front camera. The picture stays on this phone and is never uploaded.";
   function camIdle(text) { camBtn.innerHTML = text ? text : FACE; camBtn.classList.toggle("h3d__b--icon", !text); camBtn.setAttribute("aria-label", text || CAM_LABEL); camBtn.title = CAM_LABEL; }
   if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) { camBtn = btn("", function () { cam ? camStop() : camStart(); }); camIdle(); }
   function camStop() {

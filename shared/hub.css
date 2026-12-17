@@ -123,7 +123,7 @@ body:not(.oa-loaded) #oa-list:empty{height:300px}
 .is-3d .hero__link img{opacity:0;transition:opacity .5s .2s}
 .h3d{position:absolute;top:8px;right:8px;display:none;gap:8px}
 .is-3d .h3d{display:flex}
-.h3d__b{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--pill);color:var(--text);font:700 14px/1 var(--font);cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.h3d__b{min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--pill);color:var(--text);font:700 14px/1 var(--font);cursor:pointer}
 .h3d output{align-self:center;padding:4px 8px;border-radius:8px;background:var(--pill);color:var(--text);font:700 13px/1 var(--font)}
 .h3d__b--icon{width:44px;padding:0;display:grid;place-items:center}
 .h3d__b.is-on{background:var(--sodium);border-color:var(--sodium);color:var(--sodium-ink)}
