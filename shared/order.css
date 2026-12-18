@@ -4,7 +4,7 @@
    black and yellow like a sign plate, white slips. Two typefaces: Big Shoulders Display (signage caps: the sign,
    headlines, numbers) and Hanken Grotesk (everything you read). Each restaurant page swaps the accent for its own
    colour (set from menu.json by order-app.js); in light the main action stays black and yellow. */
-@font-face{font-family:"Big Shoulders Display";src:url(fonts/bigshoulders.woff2) format("woff2");font-weight:700 900;font-display:swap}
+@font-face{font-family:"Big Shoulders Display";src:url(fonts/bigshoulders.woff2) format("woff2");font-weight:700 900;font-display:optional}
 @font-face{font-family:"Hanken Grotesk";src:url(fonts/hanken.woff2) format("woff2");font-weight:400 800;font-display:swap}
 :root{
   color-scheme:dark;

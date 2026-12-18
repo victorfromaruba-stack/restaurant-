@@ -1909,7 +1909,7 @@
       var m = MENU[p[0]], i = p[1];
       return '<li><a class="mslip__row" href="' + esc(dishLink(p[0], i)) + '" style="--shop:' + esc(m.color) + '">' +
         '<span class="mslip__n">' + keep(i.name) + '</span><span class="mslip__p">' + money(i.price) + "</span>" +
-        '<span class="mslip__b">' + esc(m.name) + (i.desc ? " \u00b7 " + keep(i.desc) : "") + "</span></a></li>";
+        '<span class="mslip__b"><b>' + esc(m.name) + "</b>" + (i.desc ? "<span>" + keep(i.desc) + "</span>" : "") + "</span></a></li>";
     }).join("") + "</ol>";
   }
   function linkFeatHTML(b, item, eager) {
