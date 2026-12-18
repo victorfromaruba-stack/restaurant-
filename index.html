@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; media-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <title>Pidi · Late-night delivery from 10 PM</title>
 <meta name="description" content="Late-night food delivery in Aruba from 10 PM: Chinese, Mexican, smash burgers, Italian pasta and Dutch snacks. ƒ5 delivery.">
 <meta name="color-scheme" content="dark light">
@@ -20,12 +20,11 @@
 <link rel="apple-touch-icon" href="shared/icons/app-180.png">
 <link rel="preload" href="shared/fonts/bigshoulders.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="shared/fonts/hanken.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="taco-brava/assets/dishes/bt-hero.webp" as="image" type="image/webp" fetchpriority="high">
 <link rel="stylesheet" href="shared/order.css">
 <link rel="stylesheet" href="shared/hub.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://victorfromaruba-stack.github.io/restaurant-/#site","name":"Pidi","url":"https://victorfromaruba-stack.github.io/restaurant-/","publisher":{"@id":"https://victorfromaruba-stack.github.io/restaurant-/#app"}},{"@type":"Organization","@id":"https://victorfromaruba-stack.github.io/restaurant-/#app","name":"Pidi","url":"https://victorfromaruba-stack.github.io/restaurant-/","image":"https://victorfromaruba-stack.github.io/restaurant-/shared/og/home.jpg","telephone":"+297 747 7794","description":"Late-night food delivery in Aruba from 10 PM.","areaServed":[{"@type":"Place","name":"Noord, Aruba"},{"@type":"Place","name":"Palm Beach, Aruba"},{"@type":"Place","name":"Eagle Beach, Aruba"},{"@type":"Place","name":"Oranjestad, Aruba"},{"@type":"Place","name":"Paradera, Aruba"},{"@type":"Place","name":"Santa Cruz, Aruba"}]}]}</script>
 </head>
-<body data-page="hub" data-root="">
+<body data-page="hub" data-root="" data-nopic>
 <a class="oa-skip" href="#oa-main" data-t>Skip to the menus</a>
 <header class="top">
   <div class="top__in">
@@ -37,13 +36,9 @@
 
 <main class="home" id="oa-main">
   <section class="hero" aria-labelledby="hero-h">
-    <figure class="hero__fig" data-oa-heropic>
-      <a class="hero__link" href="taco-brava/#d=bt" data-oa-herolink tabindex="-1" aria-hidden="true"><img src="taco-brava/assets/dishes/bt-hero.webp" alt="" width="780" height="446" fetchpriority="high" decoding="async"></a>
-      <figcaption class="hero__cap"><a href="taco-brava/#d=bt" data-oa-herolink data-oa-herocap>Birria tacos (3) with consommé <span>ƒ27.00 · Taco Brava</span></a><span data-t>Pictures are illustrations.</span></figcaption>
-    </figure>
     <div class="hero__body">
       <div class="sign" data-oa-sign role="status"><b>Open</b><span>Late night from 10 PM</span></div>
-      <h1 id="hero-h" data-oa-hello>Bon nochi.</h1>
+      <h1 id="hero-h" data-t>Late-night food, delivered.</h1>
       <p class="hero__sub" data-oa-hero>Order from several restaurants at once. <b>You pay ƒ5 delivery once.</b></p>
       <a class="btn btn--accent hero__cta" href="#oa-restaurants" data-oa-cta>Order now</a>
       <ul class="facts hero__facts" data-oa-facts><li>Delivery in 35–50 min</li><li>Noord to Santa Cruz</li></ul>
@@ -79,10 +74,9 @@
     <p class="areas" data-oa-deliver-to>We deliver to <span data-oa-areas>Noord, Palm Beach, Eagle Beach, Oranjestad, Paradera and Santa Cruz</span>. Elsewhere? <span class="nw"><a data-oa-ask href="#" target="_blank" rel="noopener">Ask us</a>.</span></p>
     <p class="areas" data-oa-contact>Questions? WhatsApp us on <span class="nw"><a href="https://wa.me/2977477794" target="_blank" rel="noopener">+297&nbsp;747&nbsp;7794</a>.</span></p>
   </section>
-  <footer class="hfoot"><p data-oa-foot>Pictures are illustrations. Prices in Aruban florin&nbsp;(ƒ).</p><div data-oa-langs></div></footer>
+  <footer class="hfoot"><p data-oa-foot>Prices in Aruban florin&nbsp;(ƒ).</p><div data-oa-langs></div></footer>
 </main>
 
 <script src="shared/order-app.js" defer></script>
-<script src="shared/hero3d.js" defer></script>
 </body>
 </html>

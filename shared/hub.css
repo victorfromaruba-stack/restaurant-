@@ -12,13 +12,13 @@
 .hero__cap a{display:block;padding:5px 0;margin:-5px 0;color:var(--text);font-weight:700;text-decoration:none}
 .hero__cap a span{color:var(--muted);font-weight:600}
 .hero__body{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:20px 16px 0;justify-items:start}
-.hero h1{font:900 clamp(64px,20.5vw,128px)/.9 var(--display);text-transform:uppercase;letter-spacing:.005em;word-spacing:.04em;white-space:nowrap;margin:2px 0 0;max-width:100%}
+.hero h1{font:900 clamp(56px,17vw,96px)/.9 var(--display);text-transform:uppercase;letter-spacing:.005em;word-spacing:.04em;margin:2px 0 0;max-width:100%}
 .hero__sub{margin:0;max-width:30ch;font-size:18px;line-height:1.38;color:var(--muted);text-wrap:pretty}
 .hero__sub b{color:var(--text);font-weight:700}
 .hero__cta{width:100%;min-height:60px;font-size:18px;margin-top:6px}
 .hero__facts{margin:0;font-size:14px}
 .hero__find{display:grid;gap:18px;padding:26px 16px 0}
-@media (max-width:359px){.hero h1{font-size:62px}}
+@media (max-width:359px){.hero h1{font-size:52px}}
 
 /* the OPEN sign: lit when we take orders, the one glowing thing on the page (dark scheme; in light it is a plain outlined plate) */
 .sign{display:inline-flex;align-items:center;gap:10px;max-width:100%;padding:7px 15px 7px 13px;border:1.5px solid var(--field);border-radius:var(--r-pill);color:var(--muted);text-transform:uppercase}
@@ -73,17 +73,17 @@
 .hfoot p{margin:0}
 
 @media (min-width:900px){
-  .hero{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-areas:"body fig" "find find";align-items:center;column-gap:56px;padding:48px 24px 0}
+  .hero{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:"body find";align-items:end;column-gap:72px;padding:72px 24px 0}
   .hero__fig{grid-area:fig}
   .hero__body{grid-area:body;padding:0}
-  .hero__find{grid-area:find;padding:44px 0 0;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:32px}
+  .hero__find{grid-area:find;padding:0;gap:24px}
   .hero__link{border-radius:20px}
   .hero__cap{padding:12px 0 0}
-  .hero h1{font-size:clamp(72px,min(9.2vw,108px),108px)}   /* the column is at most 463px wide: BON NOCHI. is 4.25 em */
+  .hero h1{font-size:clamp(72px,8.4vw,112px)}
   body[data-page="hub"] .top__in{padding:0 24px}
   .rail .feat{width:calc((100% - 28px) / 3);max-width:420px}
   .hero__cta{width:auto;min-width:280px;padding:0 36px}
-  .quick{grid-template-columns:repeat(5,84px);gap:16px;justify-content:end}
+  .quick{grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
   .hsec{padding:64px 24px 0}
   .rail{margin:14px -24px 0;padding:0 24px 6px;scroll-padding-inline:24px}
   .hfoot{margin-left:24px;margin-right:24px}
@@ -129,3 +129,24 @@ body:not(.oa-loaded) #oa-list:empty{height:300px}
 .h3d__b[aria-pressed=true]{color:var(--text);text-decoration-color:currentColor}
 .h3d__b:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 @media (min-width:900px){.h3d{padding:0}}
+
+/* no pictures (body[data-nopic]): tonight's signatures as one printed slip, the restaurant's colour as a thin rule */
+.mslip{list-style:none;margin:18px 0 0;padding:10px 20px 26px;max-width:720px;background:var(--paper);color:var(--paper-ink);border-radius:6px 6px 0 0;
+  -webkit-mask:linear-gradient(#000,#000) top/100% calc(100% - 8px) no-repeat,radial-gradient(circle at 8px 8px,transparent 6px,#000 6.5px) bottom left/16px 8px repeat-x;
+  mask:linear-gradient(#000,#000) top/100% calc(100% - 8px) no-repeat,radial-gradient(circle at 8px 8px,transparent 6px,#000 6.5px) bottom left/16px 8px repeat-x}
+@media (prefers-color-scheme:light){.mslip{box-shadow:inset 0 0 0 1.5px var(--paper-line)}}
+.mslip li+li{border-top:1px dashed var(--paper-line)}
+.mslip__row{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;row-gap:4px;padding:16px 0 16px 14px;color:inherit;text-decoration:none;position:relative}
+.mslip__row::before{content:"";position:absolute;left:0;top:19px;bottom:19px;width:3px;border-radius:2px;background:var(--shop)}
+.mslip__n{font:800 19px/1.2 var(--font);text-wrap:balance}
+.mslip__p{font:800 19px/1.2 var(--font);font-variant-numeric:tabular-nums;white-space:nowrap}
+.mslip__b{grid-column:1/-1;color:var(--paper-mute);font:500 14.5px/1.4 var(--font);max-width:62ch;text-wrap:pretty}
+.mslip__row:focus-visible{outline:2px solid var(--paper-ink);outline-offset:2px;border-radius:4px}
+@media (hover:hover){.mslip__row:hover .mslip__n{text-decoration:underline;text-underline-offset:3px}}
+@media (min-width:900px){.mslip{padding:12px 28px 30px}.mslip__n,.mslip__p{font-size:21px}}
+body:not(.oa-loaded)[data-nopic] #oa-rail:empty{height:520px}
+body[data-nopic] #oa-rail{display:block;overflow:visible;margin:0;padding:0}
+@media (min-width:900px){
+  body[data-nopic] .hsec[aria-labelledby=sig-h]{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);column-gap:72px;align-items:start}
+  body[data-nopic] .hsec[aria-labelledby=sig-h] .mslip{margin-top:0}
+}

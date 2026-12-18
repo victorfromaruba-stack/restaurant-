@@ -39,15 +39,17 @@ html,body{{margin:0;width:1200px;height:630px;overflow:hidden;background:#0B1D3A
 .tg{{margin:16px 0 0;font:500 25px/1.3 var(--font)}}
 .solo .side{{padding:64px 72px 44px}}.solo .nm{{font-size:128px}}.solo .tg{{font-size:32px;max-width:820px}}
 .ft{{margin-top:auto;display:flex;justify-content:space-between;font:800 19px/1 var(--font);text-transform:uppercase;letter-spacing:.03em}}
-.hm{{display:grid;grid-template-columns:560px 1fr;width:1200px;height:630px}}
+.hm{{display:grid;grid-template-columns:560px 1fr;width:1200px;height:630px;background:#100E0C}}
 .hl{{display:flex;flex-direction:column;padding:48px 44px 44px 52px;color:#FFF4DF}}
-.lg{{font:900 24px/1 var(--font);font-stretch:70%;text-transform:uppercase;color:#FFF4DF}}.lg b{{color:#FFC93C}}
-.h1{{margin:44px 0 0;font:900 150px/.84 var(--font);font-stretch:62%;text-transform:uppercase}}
-.sub{{margin:26px 0 0;font:500 29px/1.3 var(--font);color:#A9B6CC}}.sub b{{color:#FFF4DF}}
+.lg{{font:900 30px/1 var(--display);text-transform:uppercase;color:#FFC93C;letter-spacing:.04em}}.lg b{{color:#FFC93C}}
+.h1{{margin:40px 0 0;font:900 112px/.9 var(--display);text-transform:uppercase;white-space:nowrap;color:#F5EDE0}}
+.sub{{margin:26px 0 0;font:500 29px/1.3 var(--font);color:#B8AC9C}}.sub b{{color:#F5EDE0}}
 .sg{{margin-top:auto;align-self:flex-start;display:flex;align-items:center;gap:14px;padding:10px 16px;border:3px solid #FFC93C;border-radius:12px;color:#FFC93C;text-transform:uppercase;box-shadow:0 0 26px rgba(255,201,60,.3)}}
 .sg b{{font:900 40px/.9 var(--font);font-stretch:62%;letter-spacing:.05em;text-shadow:0 0 8px rgba(255,201,60,.8)}}.sg span{{font:800 16px/1.15 var(--font);font-stretch:75%;letter-spacing:.08em}}
-.grid{{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:10px;padding:10px 10px 10px 0}}
-.grid img{{width:100%;height:100%;object-fit:cover;border-radius:14px}}
+.sl{{display:flex;align-items:center;padding:40px 48px 40px 0}}
+.sl ul{{list-style:none;margin:0;padding:14px 34px;width:100%;background:#F2E9D8;color:#1B1611;border-radius:8px}}
+.sl li{{display:flex;justify-content:space-between;align-items:baseline;gap:20px;padding:20px 0 20px 18px;border-left:5px solid var(--c);margin:6px 0;font:800 30px/1.15 var(--font)}}
+.sl li+li{{box-shadow:0 -1px 0 #CBBFA8}}.sl i{{display:block;margin-top:6px;font:500 21px/1 var(--font);font-style:normal;color:#6B5F50}}
 </style></head><body>"""
 
 def brand_html(b):
@@ -60,12 +62,15 @@ def brand_html(b):
 <div class="ft"><span>{NAME}</span><span>{HOURS}</span></div></div></div></body></html>"""
 
 def home_html():
-    hidden = {i["img"] for m in menus.values() for i in m["items"] if i.get("hidePhoto")}
-    pics = [menus[b]["hero"] for b in ids if menus[b].get("hero") and menus[b]["hero"] not in hidden][:4]
+    # no dish pictures on the home card (they are illustrations): tonight's signature dishes as a printed slip
+    rows = []
+    for b in ids:
+        if next((x for x in site["brands"] if x["id"] == b), {}).get("status", "open") != "open": continue
+        sig = next((i for i in menus[b]["items"] if i.get("style") == "signature"), None)
+        if sig: rows.append(f'<li style="--c:{menus[b]["color"]}"><span>{sig["name"]}<i>{menus[b]["name"]}</i></span><b>ƒ{sig["price"] / 100:.2f}</b></li>')
     return HEAD + f"""<div class="hm"><div class="hl"><div class="lg">{NAME}</div>
-<div class="h1">Bon<br>nochi.</div><p class="sub">Late-night food, delivered.<br><b>{FEE} delivery, late night from {t12(o)}.</b></p>
-<div class="sg"><b>Open</b><span>Late night<br>from {t12(o)}</span></div></div>
-<div class="grid">{''.join(f'<img src="{p}">' for p in pics)}</div></div></body></html>"""
+<div class="h1">Late-night<br>food,<br>delivered.</div><p class="sub"><b>{FEE} delivery, late night from {t12(o)}.</b></p></div>
+<div class="sl"><ul>{''.join(rows)}</ul></div></div></body></html>"""
 
 async def main():
     async with async_playwright() as p:
@@ -74,7 +79,7 @@ async def main():
         await pg.goto(BASE + "404.html")   # same origin as the fonts, or the browser blocks them
         for name, html in [("home", home_html())] + [(b, brand_html(b)) for b in ids]:
             await pg.set_content(html, wait_until="networkidle")
-            await pg.evaluate("document.fonts.load('900 92px Archivo').then(() => document.fonts.ready)")
+            await pg.evaluate("Promise.all([document.fonts.load('900 92px Archivo'), document.fonts.load('900 92px \"Big Shoulders Display\"')]).then(() => document.fonts.ready)")
             out = os.path.join(ROOT, "shared/og", name + ".jpg")
             await pg.screenshot(path=out, type="jpeg", quality=84)
             print(out, os.path.getsize(out) // 1024, "KB")

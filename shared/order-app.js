@@ -111,7 +111,9 @@
   /* A dish whose picture doesn't match its words ("hidePhoto": true in menu.json, e.g. a burger picture with one
      patty for a two-patty burger) shows no picture anywhere until a real photo replaces it: a line of words beats a
      wrong picture. The chef app's new photo clears the flag. */
-  function hasPic(item) { return !!(item && item.img && !item.hidePhoto); }
+  /* <body data-nopic>: the page shows no dish pictures (they are illustrations, not photos); the drawn cans stay */
+  var NOPIC = BODY.hasAttribute("data-nopic");
+  function hasPic(item) { return !!(item && item.img && !item.hidePhoto && !(NOPIC && item.kind !== "drink")); }
   function thumbImg(item, attrs) {
     if (!hasPic(item)) return "";
     if (item.kind === "drink") return '<img src="' + esc(path(item.img)) + '" alt="" width="360" height="360"' + attrs + ">";
@@ -1354,7 +1356,7 @@
     setHTML("[data-oa-contact]", contactHTML());
     setHTML("[data-oa-how]", howSteps());
     setHTML("[data-oa-how-note]", keep(howNote()));
-    setHTML("[data-oa-foot]", footNote());
+    setHTML("[data-oa-foot]", NOPIC ? esc(tr("Prices in Aruban florin (ƒ).")).replace(/ \(ƒ\)/, "\u00a0(ƒ)") : footNote());
   }
   /* "Pictures are illustrations. Prices in Aruban florin (ƒ)." in that order everywhere; "(ƒ)." never ends up alone */
   function footNote(note) {
@@ -1843,12 +1845,15 @@
           ids.forEach(function (b) {
             var m = MENU[b];
             if (!m || brandStatus(b) !== "open") return;
-            m.items.filter(function (i) { return i.style === style && !isOut(m, i) && hasPic(i); }).forEach(function (i) { picks.push([b, i]); });
+            m.items.filter(function (i) { return i.style === style && !isOut(m, i) && (NOPIC || hasPic(i)); }).forEach(function (i) { picks.push([b, i]); });
           });
         });
-        if (picks.length) { heroPic(picks[0][0], picks[0][1]); picks = picks.slice(1); }
-        rail.innerHTML = picks.map(function (p, n) { return linkFeatHTML(p[0], p[1], false); }).join("");
-        railArrows(rail);
+        if (NOPIC) rail.innerHTML = menuSlipHTML(picks);
+        else {
+          if (picks.length) { heroPic(picks[0][0], picks[0][1]); picks = picks.slice(1); }
+          rail.innerHTML = picks.map(function (p, n) { return linkFeatHTML(p[0], p[1], false); }).join("");
+          railArrows(rail);
+        }
       }
       if (list) {
         // open restaurants first: one that's opening soon doesn't greet people at the top of the list
@@ -1897,6 +1902,15 @@
         '<p class="row__price">' + money(item.price) + (soon ? ' <span class="row__out">' + esc(tr("Opening soon")) + "</span>" : out ? ' <span class="row__out">' + esc(tr("Sold out today")) + "</span>" : "") + "</p>" +
         (item.desc && item.kind !== "drink" ? '<p class="row__desc">' + keep(item.desc) + "</p>" : "") + "</div>" +
       (pic ? '<div class="row__media' + (item.kind === "drink" ? " is-drink" : "") + '">' + thumbImg(item, ' loading="lazy" decoding="async"') + "</div>" : "") + "</a>";
+  }
+  /* no pictures: tonight's signature dishes as one printed slip, name and restaurant on the left, price on the right */
+  function menuSlipHTML(picks) {
+    return '<ol class="mslip">' + picks.map(function (p) {
+      var m = MENU[p[0]], i = p[1];
+      return '<li><a class="mslip__row" href="' + esc(dishLink(p[0], i)) + '" style="--shop:' + esc(m.color) + '">' +
+        '<span class="mslip__n">' + keep(i.name) + '</span><span class="mslip__p">' + money(i.price) + "</span>" +
+        '<span class="mslip__b">' + esc(m.name) + (i.desc ? " \u00b7 " + keep(i.desc) : "") + "</span></a></li>";
+    }).join("") + "</ol>";
   }
   function linkFeatHTML(b, item, eager) {
     var m = MENU[b];
